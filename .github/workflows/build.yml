@@ -11,11 +11,13 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '11'
       - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: 8.5
-      - run: gradle -p catdraw assembleDebug --no-daemon
+      - name: Build Debug APK
+        run: |
+          cd catdraw
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: CatDraw-poweramp-skin-v0.1-debug
