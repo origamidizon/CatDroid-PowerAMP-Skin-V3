@@ -8,37 +8,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -oq CatDraw-poweramp-skin-v0.1.zip
+      - name: Copy Poweramp APK resource
+        run: |
+          if [ ! -f poweramp.apk ]; then
+            echo "ERROR: ไม่พบไฟล์ poweramp.apk ในหน้าหลักของ Repository"
+            exit 1
+          fi
+          cp poweramp.apk catdraw/poweramp/poweramp.apk
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '11'
       - uses: gradle/actions/setup-gradle@v3
-      - name: Install required Android SDK & Build APK
+      - name: Build Debug APK
         run: |
-          echo "=== build.gradle ==="
-          cat catdraw/build.gradle
-          echo "=== app/build.gradle ==="
-          cat catdraw/app/build.gradle
-
-          SDK_VER=$(grep -hE 'compileSdk(Version)?' catdraw/app/build.gradle catdraw/build.gradle | grep -oE '[0-9]+' | head -n 1)
-          BUILD_TOOLS=$(grep -hE 'buildToolsVersion' catdraw/app/build.gradle catdraw/build.gradle | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
-
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -n 1)
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-
-          if [ -n "$SDK_VER" ]; then
-            echo "Installing platforms;android-$SDK_VER"
-            yes | "$SDKMANAGER" "platforms;android-$SDK_VER"
-          fi
-
-          if [ -n "$BUILD_TOOLS" ]; then
-            echo "Installing build-tools;$BUILD_TOOLS"
-            yes | "$SDKMANAGER" "build-tools;$BUILD_TOOLS"
-          fi
-
           cd catdraw
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: CatDraw-poweramp-skin-v0.1-debug
