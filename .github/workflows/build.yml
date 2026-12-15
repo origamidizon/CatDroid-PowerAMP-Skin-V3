@@ -1,39 +1,22 @@
-name: Build Android APK
-
+name: Build APK
 on:
   push:
-    branches: [ "main" ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      # หากอัปโหลดเป็นไฟล์ .zip ให้เอาเครื่องหมาย # ออก 2 บรรทัดด้านล่างนี้
-      # - name: Unzip project
-      #   run: unzip -o project.zip
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - run: unzip -q CatDroid-PowerAMP-Skin-V3.zip
+      - uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.5
+      - run: gradle -p CatDroid-PowerAMP-Skin-V3 assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
           name: CatDroid-PowerAMP-Skin-V3-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: CatDroid-PowerAMP-Skin-V3/app/build/outputs/apk/debug/*.apk
