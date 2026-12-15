@@ -15,8 +15,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.5
-      - run: gradle -p CatDroid-PowerAMP-Skin-V3 assembleDebug --no-daemon
+      - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: CatDroid-PowerAMP-Skin-V3-debug
-          path: CatDroid-PowerAMP-Skin-V3/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
