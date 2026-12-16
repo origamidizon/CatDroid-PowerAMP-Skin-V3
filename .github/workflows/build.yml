@@ -1,31 +1,43 @@
-name: Build APK
+name: Build CatDroid Skin Poweramp V3 skin
+
 on:
   push:
+    branches: [ main, master ]
   workflow_dispatch:
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -oq CatDraw-poweramp-skin-v0.1.zip
-      - name: Copy Poweramp APK resource
+
+      - name: Check Poweramp APK is present
         run: |
-          if [ ! -f poweramp.apk ]; then
-            echo "ERROR: ไม่พบไฟล์ poweramp.apk ในหน้าหลักของ Repository"
+          if [ ! -f poweramp/poweramp.apk ]; then
+            echo "::error::Missing poweramp/poweramp.apk - add your own Poweramp v3 base.apk (build 795+) there. See poweramp/README.txt"
             exit 1
           fi
-          cp poweramp.apk catdraw/poweramp/poweramp.apk
+
+      # AGP 3.1.4 + Gradle 4.9 need JDK 8
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
-      - uses: gradle/actions/setup-gradle@v3
-      - name: Build Debug APK
+          java-version: '8'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK parts
         run: |
-          cd catdraw
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-28" "build-tools;28.0.3"
+
+      - name: Build debug APK
+        run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew --no-daemon assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
-          name: CatDraw-poweramp-skin-v0.1-debug
-          path: catdraw/app/build/outputs/apk/debug/*.apk
+          name: CatDroid-skin-apk
+          path: app/build/outputs/apk/debug/*.apk
+          
