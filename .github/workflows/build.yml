@@ -1,0 +1,41 @@
+name: Build CatDroid Skin Poweramp V3 skin
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Poweramp APK is present
+        run: |
+          if [ ! -f poweramp/poweramp.apk ]; then
+            echo "::error::Missing poweramp/poweramp.apk"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK parts
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-28" "build-tools;28.0.3"
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatDroid-skin-apk
+          path: app/build/outputs/apk/debug/*.apk
