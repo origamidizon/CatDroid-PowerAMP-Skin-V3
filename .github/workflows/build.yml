@@ -1,55 +1,43 @@
-name: Build CatDroid Skin Poweramp V3
-
+name: Build CatDroid Skin
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
-
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unpack project and place Poweramp APK
+      - name: Prepare project
         run: |
-          ZIP=$(ls CatDroid*.zip 2>/dev/null | head -n 1)
-          if [ -z "$ZIP" ]; then echo "::error::Missing CatDroid-Skin-Poweramp-V3-*.zip in the repo root"; exit 1; fi
-          if [ -f poweramp.apk ]; then APK=poweramp.apk
-          elif [ -f poweramp/poweramp.apk ]; then APK=poweramp/poweramp.apk
-          else echo "::error::Missing poweramp.apk (put it in the repo root)"; exit 1; fi
-          unzip -q "$ZIP" -d work
-          mkdir -p work/catdroid/poweramp
-          cp "$APK" work/catdroid/poweramp/poweramp.apk
-          ls -la work/catdroid
-
+          if [ -f CatDroid_Skin.zip ]; then
+            rm -rf work && mkdir work && unzip -q CatDroid_Skin.zip -d work
+            ROOT=$(dirname "$(find work -name settings.gradle | head -1)")
+          else
+            ROOT=.
+          fi
+          mkdir -p "$ROOT/libs"
+          if [ -f poweramp.apk ]; then cp poweramp.apk "$ROOT/libs/poweramp.apk"; fi
+          if [ ! -f "$ROOT/libs/poweramp.apk" ]; then
+            echo "::error::ไม่พบ poweramp.apk - อัปโหลดไว้ที่ root ของ repository"
+            exit 1
+          fi
+          ls -l "$ROOT/libs/poweramp.apk"
+          echo "ROOT=$ROOT" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: ''
-
-      - name: Install SDK parts
+          java-version: 17
+      - name: Install Android SDK parts
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-28" "build-tools;28.0.3"
-
-      - uses: actions/setup-java@v4
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          distribution: temurin
-          java-version: '8'
-
-      - name: Build debug APK
-        working-directory: work/catdroid
-        run: |
-          java -version
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-
+          gradle-version: 8.9
+      - name: Build skin APK
+        working-directory: ${{ env.ROOT }}
+        run: gradle --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: CatDroid-skin-apk
-          path: work/catdroid/app/build/outputs/apk/debug/*.apk
+          name: CatDroidSkin-apk
+          path: ${{ env.ROOT }}/app/build/outputs/apk/release/*.apk
