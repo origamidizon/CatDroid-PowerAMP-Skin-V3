@@ -1,4 +1,4 @@
-name: Build CatDroid Skin Poweramp V3 skin
+name: Build CatDroid Skin Poweramp V3
 
 on:
   push:
@@ -11,12 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check Poweramp APK is present
+      - name: Unpack project and place Poweramp APK
         run: |
-          if [ ! -f poweramp/poweramp.apk ]; then
-            echo "::error::Missing poweramp/poweramp.apk"
-            exit 1
-          fi
+          ZIP=$(ls CatDroid*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP" ]; then echo "::error::Missing CatDroid-Skin-Poweramp-V3-*.zip in the repo root"; exit 1; fi
+          if [ -f poweramp.apk ]; then APK=poweramp.apk
+          elif [ -f poweramp/poweramp.apk ]; then APK=poweramp/poweramp.apk
+          else echo "::error::Missing poweramp.apk (put it in the repo root)"; exit 1; fi
+          unzip -q "$ZIP" -d work
+          mkdir -p work/catdroid/poweramp
+          cp "$APK" work/catdroid/poweramp/poweramp.apk
+          ls -la work/catdroid
 
       - uses: actions/setup-java@v4
         with:
@@ -31,6 +36,7 @@ jobs:
           sdkmanager "platforms;android-28" "build-tools;28.0.3"
 
       - name: Build debug APK
+        working-directory: work/catdroid
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
@@ -38,4 +44,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CatDroid-skin-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: work/catdroid/app/build/outputs/apk/debug/*.apk
